@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MoodFlix</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Lora:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --red: #E50914;
+      --red-dim: rgba(229, 9, 20, 0.15);
+      --bg: #07070f;
+      --surface: rgba(255,255,255,0.04);
+      --border: rgba(255,255,255,0.07);
+      --text: #e8e8e8;
+      --muted: #555;
+      --font-display: 'Bebas Neue', sans-serif;
+      --font-body: 'DM Sans', sans-serif;
+      --font-serif: 'Lora', serif;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── NOISE OVERLAY ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.4;
+    }
+
+    /* ── AMBIENT BLOBS ── */
+    .blob {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      pointer-events: none;
+      z-index: 0;
+      animation: blobFloat 20s ease-in-out infinite;
+    }
+    .blob-1 { width: 600px; height: 600px; background: radial-gradient(circle, #E50914 0%, transparent 70%); opacity: 0.05; top: -200px; right: -150px; animation-duration: 18s; }
+    .blob-2 { width: 500px; height: 500px; background: radial-gradient(circle, #1a3a8f 0%, transparent 70%); opacity: 0.06; bottom: -150px; left: -100px; animation-duration: 24s; animation-direction: reverse; }
+
+    @keyframes blobFloat {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      33% { transform: translate(30px, -20px) scale(1.05); }
+      66% { transform: translate(-20px, 15px) scale(0.95); }
+    }
+
+    /* ── LAYOUT ── */
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 0 24px 80px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ── HEADER ── */
+    header {
+      padding: 48px 0 52px;
+      text-align: center;
+    }
+
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      cursor: default;
+    }
+
+    .logo-mark {
+      width: 38px;
+      height: 38px;
+      background: var(--red);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      box-shadow: 0 0 24px rgba(229,9,20,0.5);
+    }
+
+    .logo-name {
+      font-family: var(--font-display);
+      font-size: 52px;
+      letter-spacing: 4px;
+      background: linear-gradient(135deg, #fff 30%, #777 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1;
+    }
+
+    .tagline {
+      font-family: var(--font-serif);
+      font-style: italic;
+      color: var(--muted);
+      font-size: 15px;
+      font-weight: 400;
+    }
+
+    /* ── PROGRESS ── */
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 2px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--red);
+      border-radius: 2px;
+      transition: width 0.4s cubic-bezier(.4,0,.2,1);
+      box-shadow: 0 0 10px rgba(229,9,20,0.6);
+      width: 0%;
+    }
+
+    .progress-text {
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 1px;
+      white-space: nowrap;
+    }
+
+    /* ── FILTER TABS ── */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 28px;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 12px 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+
+    .tab:hover { background: rgba(255,255,255,0.07); }
+
+    .tab.active {
+      background: var(--red-dim);
+      border-color: rgba(229,9,20,0.35);
+      color: #fff;
+    }
+
+    .tab .tab-label {
+      font-size: 9px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      font-family: var(--font-body);
+      color: inherit;
+    }
+
+    .tab .check {
+      position: absolute;
+      top: 6px;
+      right: 8px;
+      font-size: 9px;
+      color: #06D6A0;
+    }
+
+    /* ── FILTER PANEL ── */
+    .panel {
+      animation: fadeUp 0.3s ease both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .panel-question {
+      font-size: 18px;
+      font-weight: 400;
+      color: #ddd;
+      font-family: var(--font-serif);
+    }
+
+    .clear-btn {
+      font-size: 12px;
+      padding: 5px 12px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      color: #666;
+      cursor: pointer;
+      font-family: var(--font-body);
+      transition: all 0.15s;
+    }
+    .clear-btn:hover { color: #aaa; background: rgba(255,255,255,0.08); }
+
+    /* ── OPTIONS GRID ── */
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    .opt-btn {
+      background: var(--surface);
+      border: 1px solid transparent;
+      border-radius: 14px;
+      padding: 18px 12px 14px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 9px;
+      transition: all 0.18s ease;
+      color: #ccc;
+      font-family: var(--font-body);
+    }
+
+    .opt-btn:hover {
+      background: rgba(255,255,255,0.08);
+      transform: translateY(-2px);
+    }
+
+    .opt-btn.selected {
+      background: var(--red-dim);
+      border-color: rgba(229,9,20,0.45);
+      color: #fff;
+      box-shadow: 0 0 18px rgba(229,9,20,0.15);
+    }
+
+    .opt-emoji { font-size: 30px; line-height: 1; }
+    .opt-label { font-size: 12px; text-align: center; line-height: 1.35; }
+
+    /* ── NAV ROW ── */
+    .nav-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .nav-btn {
+      padding: 10px 18px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: #777;
+      cursor: pointer;
+      font-size: 13px;
+      font-family: var(--font-body);
+      transition: all 0.15s;
+    }
+    .nav-btn:hover { color: #bbb; background: rgba(255,255,255,0.09); }
+    .nav-btn.next { margin-left: auto; }
+    .nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    /* ── CTA ── */
+    .cta-section {
+      margin-top: 36px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      animation: fadeUp 0.4s ease both;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .chip {
+      font-size: 12px;
+      padding: 5px 13px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      color: #aaa;
+    }
+
+    .cta-btn {
+      background: var(--red);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 16px 48px;
+      font-size: 16px;
+      font-weight: 500;
+      font-family: var(--font-body);
+      cursor: pointer;
+      letter-spacing: 0.5px;
+      transition: transform 0.15s, box-shadow 0.15s;
+      box-shadow: 0 4px 28px rgba(229,9,20,0.4);
+    }
+    .cta-btn:hover { transform: scale(1.03); box-shadow: 0 6px 36px rgba(229,9,20,0.6); }
+    .cta-btn:active { transform: scale(0.99); }
+
+    /* ── LOADING ── */
+    .loading-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      padding: 80px 0;
+      animation: fadeUp 0.3s ease both;
+    }
+
+    .spinner {
+      width: 42px;
+      height: 42px;
+      border: 3px solid rgba(229,9,20,0.2);
+      border-top-color: var(--red);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loading-text {
+      color: #555;
+      font-size: 14px;
+      font-weight: 300;
+      font-family: var(--font-serif);
+      font-style: italic;
+    }
+
+    /* ── ERROR ── */
+    .error-box {
+      background: rgba(229,9,20,0.07);
+      border: 1px solid rgba(229,9,20,0.2);
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      color: #ff6b6b;
+      font-size: 14px;
+      animation: fadeUp 0.3s ease both;
+    }
+
+    .retry-btn {
+      background: rgba(229,9,20,0.2);
+      border: 1px solid rgba(229,9,20,0.35);
+      color: #ff6b6b;
+      border-radius: 8px;
+      padding: 8px 16px;
+      cursor: pointer;
+      font-size: 13px;
+      font-family: var(--font-body);
+      white-space: nowrap;
+      transition: background 0.15s;
+    }
+    .retry-btn:hover { background: rgba(229,9,20,0.3); }
+
+    /* ── RESULTS ── */
+    .results { animation: fadeUp 0.4s ease both; }
+
+    .results-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .results-eyebrow {
+      font-size: 10px;
+      letter-spacing: 3px;
+      color: #444;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .back-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: #666;
+      border-radius: 8px;
+      padding: 10px 18px;
+      cursor: pointer;
+      font-size: 13px;
+      font-family: var(--font-body);
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .back-btn:hover { color: #aaa; background: rgba(255,255,255,0.07); }
+
+    /* ── MOVIE CARDS ── */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .card:hover {
+      border-color: rgba(255,255,255,0.14);
+      transform: translateY(-3px);
+    }
+
+    .card-poster {
+      width: 100%;
+      aspect-ratio: 2/3;
+      object-fit: cover;
+      display: block;
+      background: #111;
+    }
+
+    .card-poster-placeholder {
+      width: 100%;
+      aspect-ratio: 2/3;
+      background: linear-gradient(135deg, #111 0%, #1a1a1a 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 48px;
+    }
+
+    .card-body {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      flex: 1;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .card-badges {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 10px;
+      padding: 3px 9px;
+      border-radius: 20px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+    }
+
+    .badge-genre {
+      background: rgba(229,9,20,0.18);
+      color: #ff7070;
+    }
+
+    .badge-type {
+      background: rgba(255,255,255,0.07);
+      color: #888;
+    }
+
+    .card-rating {
+      font-size: 13px;
+      color: #f5c842;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .card-title {
+      font-family: var(--font-display);
+      font-size: 26px;
+      letter-spacing: 1px;
+      color: #fff;
+      line-height: 1;
+    }
+
+    .card-meta {
+      font-size: 11px;
+      color: #444;
+      font-weight: 300;
+    }
+
+    .card-overview {
+      font-size: 13px;
+      color: #777;
+      line-height: 1.65;
+      font-weight: 300;
+      flex: 1;
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .nf-btn {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      background: #b81d24;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 11px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      font-family: var(--font-body);
+      transition: background 0.15s;
+      text-decoration: none;
+    }
+    .nf-btn:hover { background: var(--red); }
+
+    .trailer-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--border);
+      color: #aaa;
+      border-radius: 10px;
+      padding: 11px 14px;
+      cursor: pointer;
+      font-size: 12px;
+      font-family: var(--font-body);
+      transition: all 0.15s;
+      text-decoration: none;
+    }
+    .trailer-btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
+    .trailer-btn.hidden { display: none; }
+
+    /* ── TRAILER MODAL ── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.85);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      backdrop-filter: blur(6px);
+      animation: fadeIn 0.2s ease;
+    }
+    .modal-overlay.hidden { display: none; }
+
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .modal-box {
+      width: 100%;
+      max-width: 800px;
+      background: #111;
+      border-radius: 16px;
+      overflow: hidden;
+      position: relative;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      background: rgba(0,0,0,0.6);
+      border: none;
+      color: #fff;
+      font-size: 20px;
+      cursor: pointer;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      transition: background 0.15s;
+    }
+    .modal-close:hover { background: var(--red); }
+
+    .modal-iframe {
+      width: 100%;
+      aspect-ratio: 16/9;
+      border: none;
+      display: block;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      text-align: center;
+      padding: 40px 0 0;
+      color: #222;
+      font-size: 11px;
+      letter-spacing: 0.5px;
+      position: relative;
+      z-index: 1;
+    }
+
+    footer a { color: #333; text-decoration: none; }
+    footer a:hover { color: #555; }
+
+    /* ── HIDDEN ── */
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<div class="blob blob-1"></div>
+<div class="blob blob-2"></div>
+
+<!-- TRAILER MODAL -->
+<div class="modal-overlay hidden" id="modal">
+  <div class="modal-box">
+    <button class="modal-close" id="modalClose">✕</button>
+    <iframe class="modal-iframe" id="modalIframe" allowfullscreen></iframe>
+  </div>
+</div>
+
+<div class="container">
+  <header>
+    <div class="logo" onclick="resetAll()">
+      <div class="logo-mark">▶</div>
+      <div class="logo-name">MoodFlix</div>
+    </div>
+    <p class="tagline">Dinos cómo estás. Encontramos qué ver.</p>
+  </header>
+
+  <!-- FILTERS -->
+  <div id="filtersView">
+    <div class="progress-wrap">
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <span class="progress-text" id="progressText">0 / 4</span>
+    </div>
+
+    <div class="tabs" id="tabs"></div>
+    <div id="panelContainer"></div>
+
+    <div class="cta-section hidden" id="ctaSection">
+      <div class="chips" id="ctaChips"></div>
+      <button class="cta-btn" onclick="getRecommendations()">▶ &nbsp;Recomiéndame algo</button>
+    </div>
+  </div>
+
+  <!-- LOADING -->
+  <div class="loading-box hidden" id="loadingBox">
+    <div class="spinner"></div>
+    <p class="loading-text">Buscando la combinación perfecta para tu momento...</p>
+    <div class="chips" id="loadingChips"></div>
+  </div>
+
+  <!-- ERROR -->
+  <div class="error-box hidden" id="errorBox">
+    <span id="errorMsg">⚠️ Error al cargar recomendaciones</span>
+    <button class="retry-btn" onclick="resetAll()">Reintentar</button>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="results hidden" id="resultsView">
+    <div class="results-header">
+      <div>
+        <p class="results-eyebrow">Perfecto para tu momento</p>
+        <div class="chips" id="resultsChips"></div>
+      </div>
+      <button class="back-btn" onclick="resetAll()">← Cambiar filtros</button>
+    </div>
+    <div class="cards-grid" id="cardsGrid"></div>
+  </div>
+</div>
+
+<footer>
+  MoodFlix &nbsp;·&nbsp; Datos de <a href="https://www.themoviedb.org" target="_blank">TMDB</a> &nbsp;·&nbsp; Sin IA, sin costos
+</footer>
+
+<script>
+  // ── SAFE PLACE: películas guardadas localmente ──
+  let safePlaceMovies = JSON.parse(localStorage.getItem("safePlaceMovies") || "[]");
+
+  function saveSafePlace() {
+    localStorage.setItem("safePlaceMovies", JSON.stringify(safePlaceMovies));
+  }
+
+  // ── FILTROS ──────────────────────────────────
+  const FILTERS = [
+    {
+      key: "activity",
+      icon: "🎯",
+      label: "Actividad",
+      question: "¿Qué estás haciendo?",
+      multi: false,
+      options: [
+        { id: "eating",     emoji: "🍽️", label: "Cenando" },
+        { id: "breakfast",  emoji: "🥐",  label: "Desayunando" },
+        { id: "lazy",       emoji: "🛋️", label: "Día de flojera" },
+        { id: "drawing",    emoji: "✏️",  label: "Dibujando" },
+        { id: "knitting",   emoji: "🧶",  label: "Tejiendo" },
+        { id: "study",      emoji: "📚",  label: "Estudiando" },
+        { id: "painting",   emoji: "🎨",  label: "Pintando" },
+        { id: "overwhelmed",emoji: "🤯",  label: "Me siento abrumada" },
+      ],
+    },
+    {
+      key: "mood",
+      icon: "🧠",
+      label: "Ánimo",
+      question: "¿Cómo te sientes?",
+      multi: false,
+      options: [
+        { id: "happy",           emoji: "😄", label: "Feliz / Eufórica" },
+        { id: "sad",             emoji: "😢", label: "Triste / Melancólica" },
+        { id: "stressed",        emoji: "😤", label: "Estresada" },
+        { id: "bored",           emoji: "😑", label: "Aburrida" },
+        { id: "anxious",         emoji: "😰", label: "Ansiosa" },
+        { id: "overstimulated",  emoji: "🌀", label: "Sobreestimulada" },
+        { id: "relaxed",         emoji: "😌", label: "Relajada" },
+        { id: "nostalgic",       emoji: "🥺", label: "Nostálgica" },
+        { id: "adventurous",     emoji: "🤩", label: "Aventurera" },
+      ],
+    },
+    {
+      key: "energy",
+      icon: "⚡",
+      label: "Energía",
+      question: "¿Cuánta energía tienes?",
+      multi: false,
+      options: [
+        { id: "zero",   emoji: "💀", label: "Muerta / Agotada" },
+        { id: "low",    emoji: "🔋", label: "Poca energía" },
+        { id: "medium", emoji: "⚡", label: "Normal" },
+        { id: "high",   emoji: "🚀", label: "Con toda la energía" },
+      ],
+    },
+    {
+      key: "content_type",
+      icon: "🎌",
+      label: "Tipo",
+      question: "¿Qué tipo de contenido quieres ver?",
+      multi: false,
+      options: [
+        { id: "any",    emoji: "🎬", label: "Todo" },
+        { id: "movie",  emoji: "🎥", label: "Solo películas" },
+        { id: "series", emoji: "📺", label: "Solo series" },
+        { id: "anime",  emoji: "🎌", label: "Solo anime" },
+      ],
+    },
+    {
+      key: "avoid",
+      icon: "🚫",
+      label: "Evitar",
+      question: "¿Qué prefieres evitar hoy? (puedes elegir varios)",
+      multi: true,   // ← SELECCIÓN MÚLTIPLE
+      options: [
+        { id: "no_horror",   emoji: "🙈", label: "Terror" },
+        { id: "no_drama",    emoji: "😤", label: "Drama intenso" },
+        { id: "no_action",   emoji: "💥", label: "Acción / Ruido" },
+        { id: "no_comedy",   emoji: "🎭", label: "Comedia" },
+        { id: "no_romance",  emoji: "💔", label: "Romance" },
+        { id: "no_scifi",    emoji: "🚀", label: "Ciencia ficción" },
+        { id: "no_violence", emoji: "🩸", label: "Violencia" },
+        { id: "nothing",     emoji: "✅", label: "Nada, sorpréndeme" },
+      ],
+    },
+  ];
+
+  // ── ESTADO ───────────────────────────────────
+  // selections: para single → { id, emoji, label }
+  //             para multi  → [ { id, emoji, label }, ... ]
+  let selections = {};
+  let currentStep = 0;
+
+  // ── INIT ─────────────────────────────────────
+  renderTabs();
+  renderPanel();
+
+  function isFilterDone(f) {
+    if (f.multi) return Array.isArray(selections[f.key]) && selections[f.key].length > 0;
+    return !!selections[f.key];
+  }
+
+  function renderTabs() {
+    const container = document.getElementById("tabs");
+    container.innerHTML = FILTERS.map((f, i) => `
+      <button class="tab ${i === currentStep ? "active" : ""}" onclick="goToStep(${i})">
+        <span>${f.icon}</span>
+        <span class="tab-label">${f.label}</span>
+        ${isFilterDone(f) ? '<span class="check">✓</span>' : ""}
+      </button>
+    `).join("");
+  }
+
+  function renderPanel() {
+    const f = FILTERS[currentStep];
+    const isMoods = f.key === "mood";
+    const isSafePlace = (f.key === "mood") &&
+      (selections.mood?.id === "anxious" || selections.mood?.id === "overstimulated");
+
+    // Para "avoid" multi
+    const multiSel = f.multi ? (selections[f.key] || []) : null;
+    const singleSel = !f.multi ? selections[f.key] : null;
+
+    // Resumen de selección actual para el header
+    let selSummary = "";
+    if (f.multi && multiSel?.length > 0 && !(multiSel.find(x => x.id === "nothing"))) {
+      selSummary = multiSel.map(x => x.emoji).join(" ");
+    } else if (!f.multi && singleSel) {
+      selSummary = `${singleSel.emoji} ${singleSel.label}`;
+    }
+
+    document.getElementById("panelContainer").innerHTML = `
+      <div class="panel">
+        <div class="panel-header">
+          <p class="panel-question">${f.question}</p>
+          ${selSummary ? `<button class="clear-btn" onclick="clearSelection('${f.key}')">
+            ${selSummary} ✕
+          </button>` : ""}
+        </div>
+
+        <div class="options-grid">
+          ${f.options.map(opt => {
+            const isSelected = f.multi
+              ? (multiSel || []).some(x => x.id === opt.id)
+              : singleSel?.id === opt.id;
+            return `
+              <button
+                class="opt-btn ${isSelected ? "selected" : ""}"
+                onclick="${f.multi ? `toggleMulti('${f.key}','${opt.id}','${opt.emoji}',\`${opt.label}\`)` : `selectOption('${f.key}','${opt.id}','${opt.emoji}',\`${opt.label}\`)`}"
+              >
+                <span class="opt-emoji">${opt.emoji}</span>
+                <span class="opt-label">${opt.label}</span>
+              </button>`;
+          }).join("")}
+        </div>
+
+        ${f.multi ? `<p style="font-size:11px;color:#555;margin-bottom:16px;text-align:center;">
+          Selecciona uno o varios · pulsa "Siguiente" cuando termines
+        </p>` : ""}
+
+        <!-- SAFE PLACE (aparece si mood es ansiosa/sobreestimulada) -->
+        ${isSafePlace ? renderSafePlaceSection() : ""}
+
+        <div class="nav-row">
+          ${currentStep > 0 ? `<button class="nav-btn" onclick="goToStep(${currentStep - 1})">← Anterior</button>` : ""}
+          ${currentStep < FILTERS.length - 1
+            ? `<button class="nav-btn next" onclick="goToStep(${currentStep + 1})"
+                ${!isFilterDone(f) ? "disabled" : ""}>Siguiente →</button>`
+            : ""}
+        </div>
+      </div>
+    `;
+
+    updateProgress();
+    updateCTA();
+  }
+
+  // ── SAFE PLACE ────────────────────────────────
+  function renderSafePlaceSection() {
+    return `
+      <div style="margin-bottom:20px;padding:16px;background:rgba(106,76,147,0.12);border:1px solid rgba(106,76,147,0.3);border-radius:14px;">
+        <p style="font-size:13px;color:#c8a8e9;margin-bottom:12px;font-style:italic;">
+          🫶 Parece que necesitas algo reconfortante. ¿Tienes películas de tu "safe place"?
+        </p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;" id="safePlaceList">
+          ${safePlaceMovies.map((m, i) => `
+            <span style="font-size:12px;padding:5px 10px;background:rgba(106,76,147,0.2);border:1px solid rgba(106,76,147,0.35);border-radius:20px;color:#c8a8e9;display:flex;align-items:center;gap:6px;">
+              ${m}
+              <button onclick="removeSafePlace(${i})" style="background:none;border:none;color:#966;cursor:pointer;font-size:11px;padding:0;">✕</button>
+            </span>
+          `).join("") || '<span style="font-size:12px;color:#555;font-style:italic;">Aún no has agregado ninguna</span>'}
+        </div>
+        <div style="display:flex;gap:8px;">
+          <input id="safePlaceInput" type="text" placeholder="Nombre de la película o serie..."
+            style="flex:1;padding:9px 14px;background:rgba(255,255,255,0.05);border:1px solid rgba(106,76,147,0.3);border-radius:8px;color:#e8e8e8;font-size:13px;font-family:var(--font-body);outline:none;"
+            onkeydown="if(event.key==='Enter') addSafePlace()"
+          />
+          <button onclick="addSafePlace()"
+            style="padding:9px 16px;background:rgba(106,76,147,0.3);border:1px solid rgba(106,76,147,0.4);border-radius:8px;color:#c8a8e9;cursor:pointer;font-size:13px;font-family:var(--font-body);">
+            + Agregar
+          </button>
+        </div>
+        ${safePlaceMovies.length > 0 ? `
+          <button onclick="useSafePlace()"
+            style="margin-top:10px;width:100%;padding:10px;background:rgba(106,76,147,0.25);border:1px solid rgba(106,76,147,0.4);border-radius:10px;color:#c8a8e9;cursor:pointer;font-size:13px;font-family:var(--font-body);">
+            🫶 Usar mi safe place
+          </button>` : ""}
+      </div>
+    `;
+  }
+
+  function addSafePlace() {
+    const input = document.getElementById("safePlaceInput");
+    const val = input.value.trim();
+    if (!val) return;
+    safePlaceMovies.push(val);
+    saveSafePlace();
+    input.value = "";
+    renderPanel();
+  }
+
+  function removeSafePlace(i) {
+    safePlaceMovies.splice(i, 1);
+    saveSafePlace();
+    renderPanel();
+  }
+
+  function useSafePlace() {
+    // Mostrar directamente las películas safe place como resultados
+    hide("filtersView");
+    show("resultsView");
+    document.getElementById("resultsChips").innerHTML =
+      `<span class="chip">🫶 Tu safe place</span>`;
+    document.getElementById("cardsGrid").innerHTML = safePlaceMovies.map(title => `
+      <div class="card">
+        <div class="card-poster-placeholder">🫶</div>
+        <div class="card-body">
+          <div class="card-badges"><span class="badge badge-genre">Safe Place</span></div>
+          <h3 class="card-title">${title}</h3>
+          <p class="card-overview">Tu película de confort. A veces lo mejor es volver a lo que ya sabes que te hace sentir bien. 🫶</p>
+          <div class="card-actions">
+            <a class="nf-btn" href="https://www.netflix.com/search?q=${encodeURIComponent(title)}" target="_blank" rel="noopener">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="white">
+                <path d="M5.398 0v.006c3.028 8.556 5.37 15.175 8.348 23.596 2.344.058 4.85.398 4.854.398-2.8-7.924-5.4-15.499-8.4-24zm8.489 0v9.63L18.6 22.951c-.043-7.86-.004-15.913 0-22.95zM5.398 1.05V24c1.873-.225 2.81-.312 4.715-.398V14.02z"/>
+              </svg>
+              Ver en Netflix
+            </a>
+          </div>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  // ── SELECCIÓN SIMPLE ─────────────────────────
+  function selectOption(key, id, emoji, label) {
+    selections[key] = { id, emoji, label };
+    if (currentStep < FILTERS.length - 1) {
+      setTimeout(() => goToStep(currentStep + 1), 260);
+    } else {
+      renderTabs();
+      renderPanel();
+    }
+  }
+
+  // ── SELECCIÓN MÚLTIPLE (avoid) ───────────────
+  function toggleMulti(key, id, emoji, label) {
+    if (!selections[key]) selections[key] = [];
+
+    // Si eligen "nada" limpia todo y pone solo eso
+    if (id === "nothing") {
+      selections[key] = [{ id, emoji, label }];
+      renderTabs();
+      renderPanel();
+      return;
+    }
+
+    // Si ya había "nada" seleccionado, quitarlo
+    selections[key] = selections[key].filter(x => x.id !== "nothing");
+
+    const idx = selections[key].findIndex(x => x.id === id);
+    if (idx >= 0) {
+      selections[key].splice(idx, 1); // deseleccionar
+    } else {
+      selections[key].push({ id, emoji, label }); // seleccionar
+    }
+
+    renderTabs();
+    renderPanel();
+  }
+
+  function clearSelection(key) {
+    delete selections[key];
+    renderTabs();
+    renderPanel();
+  }
+
+  // ── PROGRESS / CTA ───────────────────────────
+  function updateProgress() {
+    const count = FILTERS.filter(f => isFilterDone(f)).length;
+    const pct = (count / FILTERS.length) * 100;
+    document.getElementById("progressFill").style.width = pct + "%";
+    document.getElementById("progressText").textContent = `${count} / ${FILTERS.length}`;
+  }
+
+  function updateCTA() {
+    const allDone = FILTERS.every(f => isFilterDone(f));
+    const cta = document.getElementById("ctaSection");
+    if (allDone) {
+      cta.classList.remove("hidden");
+      document.getElementById("ctaChips").innerHTML = FILTERS.map(f => {
+        if (f.multi) {
+          const arr = selections[f.key] || [];
+          return arr.map(x => `<span class="chip">${x.emoji} ${x.label}</span>`).join("");
+        }
+        return `<span class="chip">${selections[f.key].emoji} ${selections[f.key].label}</span>`;
+      }).join("");
+    } else {
+      cta.classList.add("hidden");
+    }
+  }
+
+  function goToStep(i) {
+    currentStep = i;
+    renderTabs();
+    renderPanel();
+  }
+
+  // ── FETCH RECOMENDACIONES ─────────────────────
+  async function getRecommendations() {
+    show("loadingBox");
+    hide("filtersView");
+    hide("errorBox");
+    hide("resultsView");
+
+    document.getElementById("loadingChips").innerHTML = FILTERS.map(f => {
+      if (f.multi) return (selections[f.key] || []).map(x => `<span class="chip">${x.emoji} ${x.label}</span>`).join("");
+      return `<span class="chip">${selections[f.key].emoji} ${selections[f.key].label}</span>`;
+    }).join("");
+
+    // Construir lista de avoid (ids)
+    const avoidList = (selections.avoid || []).map(x => x.id).filter(x => x !== "nothing");
+
+    try {
+      const res = await fetch("/api/recommend", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          activity:     selections.activity.id,
+          mood:         selections.mood.id,
+          energy:       selections.energy.id,
+          content_type: selections.content_type.id,
+          avoid:        avoidList,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Error del servidor");
+      renderResults(data.results);
+    } catch (err) {
+      document.getElementById("errorMsg").textContent = "⚠️ " + err.message;
+      hide("loadingBox");
+      show("errorBox");
+    }
+  }
+
+  function renderResults(movies) {
+    hide("loadingBox");
+
+    document.getElementById("resultsChips").innerHTML = FILTERS.map(f => {
+      if (f.multi) return (selections[f.key] || []).map(x => `<span class="chip">${x.emoji} ${x.label}</span>`).join("");
+      return `<span class="chip">${selections[f.key].emoji} ${selections[f.key].label}</span>`;
+    }).join("");
+
+    document.getElementById("cardsGrid").innerHTML = movies.map(m => `
+      <div class="card">
+        ${m.poster
+          ? `<img class="card-poster" src="${m.poster}" alt="${m.title}" loading="lazy" />`
+          : `<div class="card-poster-placeholder">🎬</div>`}
+        <div class="card-body">
+          <div class="card-top">
+            <div class="card-badges">
+              ${m.genres.slice(0,2).map(g => `<span class="badge badge-genre">${g}</span>`).join("")}
+            </div>
+            <div class="card-rating">★ ${m.rating}</div>
+          </div>
+          <h3 class="card-title">${m.title}</h3>
+          <p class="card-meta">${m.year} · ${m.runtime}</p>
+          <p class="card-overview">${m.overview || "Sin descripción disponible."}</p>
+          <div class="card-actions">
+            <a class="nf-btn" href="https://www.netflix.com/search?q=${m.netflix_search}" target="_blank" rel="noopener">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="white">
+                <path d="M5.398 0v.006c3.028 8.556 5.37 15.175 8.348 23.596 2.344.058 4.85.398 4.854.398-2.8-7.924-5.4-15.499-8.4-24zm8.489 0v9.63L18.6 22.951c-.043-7.86-.004-15.913 0-22.95zM5.398 1.05V24c1.873-.225 2.81-.312 4.715-.398V14.02z"/>
+              </svg>
+              Ver en Netflix
+            </a>
+            ${m.trailer_key
+              ? `<button class="trailer-btn" onclick="openTrailer('${m.trailer_key}')">▷ Trailer</button>`
+              : ""}
+          </div>
+        </div>
+      </div>
+    `).join("");
+
+    show("resultsView");
+  }
+
+  // ── TRAILER MODAL ─────────────────────────────
+  function openTrailer(key) {
+    document.getElementById("modalIframe").src = `https://www.youtube.com/embed/${key}?autoplay=1`;
+    document.getElementById("modal").classList.remove("hidden");
+  }
+
+  function closeTrailer() {
+    document.getElementById("modal").classList.add("hidden");
+    document.getElementById("modalIframe").src = "";
+  }
+
+  document.getElementById("modalClose").onclick = closeTrailer;
+  document.getElementById("modal").onclick = (e) => {
+    if (e.target === document.getElementById("modal")) closeTrailer();
+  };
+
+  // ── RESET ─────────────────────────────────────
+  function resetAll() {
+    selections = {};
+    currentStep = 0;
+    hide("loadingBox");
+    hide("errorBox");
+    hide("resultsView");
+    show("filtersView");
+    renderTabs();
+    renderPanel();
+  }
+
+  function show(id) { document.getElementById(id).classList.remove("hidden"); }
+  function hide(id) { document.getElementById(id).classList.add("hidden"); }
+</script>
+</body>
+</html>
